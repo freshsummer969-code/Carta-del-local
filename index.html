@@ -93,6 +93,13 @@ dialog{width:96vw;max-height:92dvh;padding:1rem}#carro{width:100vw;max-width:100
 .linea{justify-content:flex-start}.linea .quitar{margin-left:auto}#enviar,#vaciar,#listo,#reabrir{width:100%;margin-top:.4rem;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* ===== Fotos grandes: llenan la tarjeta sin cortarse ===== */
+.foto{aspect-ratio:9/16;position:relative}
+.foto img{position:relative;width:100%;height:100%}
+.foto img.fondo{position:absolute;inset:0;object-fit:cover;filter:blur(20px) saturate(1.3);transform:scale(1.2)}
+.foto:hover img.fondo{transform:scale(1.2)}
+.card{padding:8px}
+#detalle .foto{aspect-ratio:auto;height:min(65dvh,600px)}
 </style></head><body>
 <!-- ===== MENÚ SUPERIOR: logo y enlaces a cada sección ===== -->
 <nav><a class="logo" id="logo" href="#inicio">FRESH SUMMER</a><div><a href="#inicio">INICIO</a><a href="#productos">NUESTROS PRODUCTOS</a><a href="#categorias">CATEGORÍAS</a><a href="#contacto">VISÍTANOS</a></div></nav>
@@ -141,7 +148,7 @@ const compra=()=>`<div class="compra">${cant(1)}<button type="button" class="add
 const foto=u=>{const d=u.match(/drive\.google\.com.*?(?:\/d\/|id=)([\w-]+)/);return d?`https://drive.google.com/thumbnail?id=${d[1]}&sz=w800`:u};
 let productos=[];
 // ----- Carrusel de fotos de cada producto -----
-const carrusel=p=>{const f=p.fotos.length?p.fotos:[""];return `<div class="car"><div class="pista">${f.map(u=>`<div class="foto">${u?`<img loading="lazy" src="${esc(foto(u))}" alt="${esc(p.nombre)}" onerror="this.replaceWith('Foto no disponible')">`:`<span><img src="${FLOR}" alt="">Foto pendiente</span>`}</div>`).join("")}</div>${f.length>1?`<button class="ant" aria-label="Foto anterior">‹</button><button class="sig" aria-label="Foto siguiente">›</button>`:""}<div class="puntos">${f.length>1?f.map((_,i)=>i?"○":"●").join(""):""}</div></div>`};
+const carrusel=p=>{const f=p.fotos.length?p.fotos:[""];return `<div class="car"><div class="pista">${f.map(u=>`<div class="foto">${u?`<img class="fondo" loading="lazy" src="${esc(foto(u))}" alt="" onerror="this.remove()"><img loading="lazy" src="${esc(foto(u))}" alt="${esc(p.nombre)}" onerror="this.replaceWith('Foto no disponible')">`:`<span><img src="${FLOR}" alt="">Foto pendiente</span>`}</div>`).join("")}</div>${f.length>1?`<button class="ant" aria-label="Foto anterior">‹</button><button class="sig" aria-label="Foto siguiente">›</button>`:""}<div class="puntos">${f.length>1?f.map((_,i)=>i?"○":"●").join(""):""}</div></div>`};
 function carruseles(raiz){raiz.querySelectorAll(".car").forEach(c=>{const t=c.querySelector(".pista"),n=t.children.length;
   c.querySelectorAll(":scope>button").forEach(b=>b.onclick=()=>{const i=Math.round(t.scrollLeft/t.clientWidth)+(b.className=="sig"?1:-1);t.scrollTo({left:(i+n)%n*t.clientWidth,behavior:"smooth"})});
   if(n>1)t.onscroll=()=>{const a=Math.round(t.scrollLeft/t.clientWidth);c.querySelector(".puntos").textContent=Array.from({length:n},(_,i)=>i==a?"●":"○").join("")}})}

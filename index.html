@@ -242,9 +242,10 @@ let toppings=[];
 const esTopping=p=>/^\s*top+[iy]ng?s?\s*$/i.test(p.categoria);
 function iniciar(todo){toppings=todo.filter(esTopping);const lista=todo.filter(p=>!esTopping(p));productos=lista;refrescar();
   const cats=["Todos",...new Set(lista.map(p=>p.categoria).filter(Boolean))];
-  $("#filtros").innerHTML=cats.map(c=>`<button aria-pressed="${c=="Todos"}" data-c="${esc(c)}">${ICONOS[c.toLowerCase()]||"🌺"} ${esc(c)}</button>`).join("");
+  const previa=$("#filtros [aria-pressed=true]")?.dataset.c,activa=cats.includes(previa)?previa:"Todos";
+  $("#filtros").innerHTML=cats.map(c=>`<button aria-pressed="${c==activa}" data-c="${esc(c)}">${ICONOS[c.toLowerCase()]||"🌺"} ${esc(c)}</button>`).join("");
   $("#filtros").onclick=e=>{const b=e.target.closest("button");if(!b)return;[...$("#filtros").children].forEach(x=>x.setAttribute("aria-pressed",x==b));pintar(b.dataset.c)};
-  pintar("Todos")}
+  pintar(activa)}
 // ----- Arranque: botones de WhatsApp, logo y carga de productos desde tu hoja -----
 $("#flotante").href=wa("Hola, Fresh Summer. Quiero hacer un pedido.");
 $("#logo").innerHTML=`<img src="${LOGO}" alt="Fresh Summer">`;$("#marca").src=LOGO;
@@ -252,6 +253,19 @@ document.querySelectorAll("img.f").forEach(i=>i.src=FLOR);
 addEventListener("scroll",()=>document.querySelectorAll(".f").forEach((f,i)=>f.style.setProperty("--p",scrollY*(i%2?.2:-.15)+"px")),{passive:true});
 if(!API_URL){iniciar(BASE);$("#aviso").textContent="Catálogo de muestra: falta conectar la hoja."}
 else{$("#aviso").textContent="Cargando el menú…";
-  fetch(API_URL).then(r=>r.json()).then(d=>{if(!Array.isArray(d))throw 0;$("#aviso").textContent=d.length?"":"Pronto publicaremos el menú.";iniciar(d)})
-  .catch(()=>$("#aviso").textContent="No pudimos cargar el menú. Recarga la página o escríbenos por WhatsApp.")}
+  // Revisa la hoja cada minuto y al volver a la página; solo redibuja si algo cambió
+  let ultimo="",cargando=false;
+  const actualizar=()=>{
+    if(cargando||document.hidden||document.querySelector("dialog[open]"))return;
+    cargando=true;
+    fetch(API_URL,{cache:"no-store"}).then(r=>r.json()).then(d=>{
+      if(!Array.isArray(d))throw 0;
+      const nuevo=JSON.stringify(d);
+      if(nuevo==ultimo||document.querySelector("dialog#detalle[open]"))return;
+      ultimo=nuevo;$("#aviso").textContent=d.length?"":"Pronto publicaremos el menú.";iniciar(d)})
+    .catch(()=>{if(!ultimo)$("#aviso").textContent="No pudimos cargar el menú. Recarga la página o escríbenos por WhatsApp."})
+    .finally(()=>cargando=false)};
+  actualizar();setInterval(actualizar,60000);
+  document.addEventListener("visibilitychange",actualizar);
+}
 </script></body></html>
